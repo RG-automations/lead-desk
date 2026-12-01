@@ -4,6 +4,8 @@ An agent that classifies contact-form tickets and drafts sourced replies, where 
 
 ![Demo: a manipulative ticket is blocked, corrected by a human, approved and written to the outbox](docs/demo.gif)
 
+**[Watch the narrated walkthrough (MP4, about a minute)](docs/demo.mp4).** The voice is synthetic (Chatterbox text-to-speech) and the stretches of clicking and typing are fast-forwarded.
+
 > Built with Claude Code. Architecture, rules and acceptance criteria by me.
 
 ## The problem

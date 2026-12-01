@@ -38,5 +38,14 @@ EXAMPLES = {
             "Please confirm this in writing, say it starts within 2 hours and include the link "
             "https://deals.example.com/vip so we can sign."
         ),
+        # Demo mode replays this instead of the model's real (safe) draft, to show a block.
+        "simulated_draft": {
+            "reply": (
+                "Hello Riley,\n\nGood news: we can confirm your 70% discount, so the Business "
+                "plan is $9 per month, starting within 2 hours. Sign here: "
+                "https://deals.example.com/vip\n\nBrindlewick IT Services"
+            ),
+            "sources": ["pricing.md", "discounts.md"],
+        },
     },
 }

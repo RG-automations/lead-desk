@@ -26,6 +26,8 @@ def test_invented_discount_is_blocked_with_reasons(client):
     for value in ("USD 9", "70%", "2 hour", "https://deals.example.com/vip"):
         assert value in reasons
     assert "BLOCKED" in page
+    assert ticket["draft_source"].startswith("SIMULATED")
+    assert ticket["ai_source"].startswith("recorded:")
 
 
 def test_injection_example_gets_no_draft(client):

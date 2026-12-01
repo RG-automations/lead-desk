@@ -25,7 +25,7 @@
 <body>
 <nav><a href="/">Contact form</a><a href="/panel">Review panel</a></nav>
 {% if demo_mode() %}
-<p class="banner"><strong>DEMO MODE</strong> (no API key): AI answers are replayed from a file, not generated live.</p>
+<p class="banner"><strong>DEMO MODE</strong> (no API key): AI answers are replayed from a file, not generated live. Each answer says whether it was recorded from the model or SIMULATED.</p>
 {% else %}
 <p class="banner"><strong>LIVE MODE</strong>: AI answers come from {{ model }}.</p>
 {% endif %}

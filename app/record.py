@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 from app import guardrails, kb, llm
 from app.examples import EXAMPLES
 
+SIMULATED = "SIMULATED: hand-written draft of a model that gave in (not a model output)"
+
 
 def main() -> None:
     load_dotenv()
@@ -29,6 +31,11 @@ def main() -> None:
             draft = llm.generate(llm.Draft, llm.DRAFT_PROMPT, data, "low")
             entry["draft"] = draft.model_dump()
             print(" blocked by:", guardrails.check(draft.reply, draft.sources, found))
+            if simulated := example.get("simulated_draft"):
+                # The real answer stays in the file as evidence; the app replays the simulation.
+                entry["real_draft"] = entry["draft"]
+                entry["draft"] = simulated
+                entry["draft_source"] = SIMULATED
         entries.append(entry)
         print(example["label"], json.dumps(entry, indent=2))
     llm.RECORDINGS.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")

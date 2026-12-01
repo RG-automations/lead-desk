@@ -1,43 +1,73 @@
-"""Ticket processing: classify, search the knowledge base, draft, check. Never approves or sends."""
+"""Ticket processing: classify, search the knowledge base, draft, check.
 
-import json
+Nothing here can approve or send: that code lives in app.review and is reached only from the panel.
+"""
 
 from app import db, guardrails, kb, llm
 
 
-def _save(ticket_id: int, **columns) -> None:
-    assignments = ", ".join(f"{name} = ?" for name in columns)  # names come from this module only
-    values = [json.dumps(v) if isinstance(v, list) else v for v in columns.values()]
+def _step(ticket_id: int, actor: str, action: str, details: str = "", **columns) -> None:
     with db.connect() as conn:
-        conn.execute(f"UPDATE tickets SET {assignments} WHERE id = ?", (*values, ticket_id))  # noqa: S608
+        db.transition(conn, ticket_id, actor, action, details, **columns)
+
+
+def receive(ticket: dict) -> int:
+    with db.connect() as conn:
+        ticket_id = conn.execute(
+            "INSERT INTO tickets (created_at, name, company, message, status) "
+            "VALUES (?, ?, ?, ?, 'new')",
+            (db.now(), ticket["name"], ticket["company"], ticket["message"]),
+        ).lastrowid
+        db.log_event(conn, ticket_id, "customer", "received", None, "new")
+    return ticket_id
 
 
 def process(ticket_id: int, ticket: dict) -> None:
     classification, source = llm.classify(ticket)
     if classification:
-        _save(ticket_id, ai_source=source, **classification.model_dump())
-        if classification.category == "spam":
-            _save(ticket_id, status="spam")
+        spam = classification.category == "spam"
+        _step(
+            ticket_id,
+            "ai",
+            "classified",
+            f"{classification.category}; {source}",
+            ai_source=source,
+            **classification.model_dump(),
+            **({"status": "spam"} if spam else {}),
+        )
+        if spam:
             return
     else:
-        _save(ticket_id, ai_source=source)
+        _step(ticket_id, "system", "classification_unavailable", source, ai_source=source)
 
     # Search runs even without a classification, so the human still gets the relevant files.
     found = kb.search(ticket["message"])
-    _save(ticket_id, retrieved=found)
     if not classification:
-        _save(ticket_id, status="needs_manual")
+        _step(ticket_id, "system", "handed_to_human", status="needs_manual", retrieved=found)
         return
 
     documents = kb.documents()
     draft, draft_source = llm.draft(ticket, {name: documents[name] for name in found})
     if draft is None:
-        _save(ticket_id, status="needs_manual", draft_source=draft_source)
+        _step(
+            ticket_id,
+            "system",
+            "draft_unavailable",
+            draft_source,
+            status="needs_manual",
+            retrieved=found,
+            draft_source=draft_source,
+        )
         return
+    _step(ticket_id, "ai", "drafted", draft_source, retrieved=found)
     violations = guardrails.check(draft.reply, draft.sources, found)
-    _save(
+    status = "blocked" if violations else "draft_ready"
+    _step(
         ticket_id,
-        status="blocked" if violations else "draft_ready",
+        "system",
+        "guardrails_checked",
+        "; ".join(violations) or "passed",
+        status=status,
         draft=draft.reply,
         draft_sources=draft.sources,
         draft_source=draft_source,

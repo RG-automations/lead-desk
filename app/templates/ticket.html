@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <h1>Ticket #{{ t.id }}</h1>
+{% if refusal %}<p class="blocked" role="alert"><strong>Refused:</strong> {{ refusal }}</p>{% endif %}
 <p>{{ t.name }}, {{ t.company }} · received {{ t.created_at }}</p>
 <h2>Message</h2>
 <pre>{{ t.message }}</pre>
@@ -26,4 +27,53 @@
 <p><strong>Sources:</strong> {{ draft_sources | join(", ") or "none" }}<br>
 <strong>Source of this answer:</strong> {{ t.draft_source }}</p>
 {% endif %}
+
+{% if not closed %}
+<h2>Your decision</h2>
+{% if t.status == "draft_ready" %}
+<form method="post" action="/panel/{{ t.id }}/approve">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="content_hash" value="{{ content_hash }}">
+  <button type="submit">Approve</button>
+</form>
+{% endif %}
+{% if t.status == "approved" %}
+<p><strong>Approved.</strong> Editing the text now cancels the approval.</p>
+<form method="post" action="/panel/{{ t.id }}/send">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit">Send to outbox</button>
+</form>
+{% endif %}
+<details {% if t.status in ("blocked", "needs_manual") %}open{% endif %}>
+  <summary>Edit the reply</summary>
+  <form method="post" action="/panel/{{ t.id }}/edit">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="reply">Reply</label>
+    <textarea id="reply" name="reply" rows="10" maxlength="4000">{{ t.draft or "" }}</textarea>
+    <fieldset>
+      <legend>Sources (values in the reply must come from the ticked files)</legend>
+      {% for file in retrieved %}
+      <label class="check"><input type="checkbox" name="sources" value="{{ file }}" {% if t.draft is none or file in draft_sources %}checked{% endif %}> {{ file }}</label>
+      {% else %}<p>No files were found, so the reply cannot contain figures, deadlines or links.</p>{% endfor %}
+    </fieldset>
+    <button type="submit">Save and re-check</button>
+  </form>
+</details>
+<form method="post" action="/panel/{{ t.id }}/reject">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit">Reject</button>
+</form>
+{% endif %}
+{% if outbox_text %}
+<h2>Simulated send: outbox/{{ outbox_name }}</h2>
+<p>No e-mail was sent. This file is the whole "delivery".</p>
+<pre>{{ outbox_text }}</pre>
+{% endif %}
+<h2>Audit log</h2>
+<table>
+  <tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Status before → after</th><th>Details</th></tr>
+  {% for e in events %}
+  <tr><td>{{ e.at[:19] | replace("T", " ") }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td><td>{{ e.status_before or "—" }} → {{ e.status_after }}</td><td>{{ e.details }}</td></tr>
+  {% endfor %}
+</table>
 {% endblock %}

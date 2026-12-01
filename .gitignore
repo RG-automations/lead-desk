@@ -9,3 +9,4 @@ __pycache__/
 *.key
 var/
 *.db
+docs/*.local.md

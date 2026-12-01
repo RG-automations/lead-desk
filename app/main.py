@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -5,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app import db, llm
+from app import db, llm, pipeline
 from app.examples import EXAMPLES
 
 LIMITS = {"name": (1, 80), "company": (1, 120), "message": (10, 4000)}
@@ -64,20 +65,7 @@ def create_ticket(
             (db.now(), values["name"], values["company"], values["message"]),
         ).lastrowid
 
-    result, source = llm.classify(**values)
-    with db.connect() as conn:
-        conn.execute(
-            "UPDATE tickets SET status = ?, category = ?, urgency = ?, purchase_intent = ?, "
-            "ai_source = ? WHERE id = ?",
-            (
-                "classified" if result else "needs_manual",
-                result.category if result else None,
-                result.urgency if result else None,
-                result.purchase_intent if result else None,
-                source,
-                ticket_id,
-            ),
-        )
+    pipeline.process(ticket_id, values)
     return RedirectResponse(f"/panel/{ticket_id}", status_code=303)
 
 
@@ -94,4 +82,5 @@ def ticket_detail(request: Request, ticket_id: int):
         ticket = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
     if ticket is None:
         raise HTTPException(404, "Ticket not found")
-    return templates.TemplateResponse(request, "ticket.html", {"t": ticket})
+    lists = {k: json.loads(ticket[k]) for k in ("retrieved", "draft_sources", "violations")}
+    return templates.TemplateResponse(request, "ticket.html", {"t": ticket, **lists})

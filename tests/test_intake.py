@@ -40,7 +40,7 @@ def test_crlf_counts_as_one_character(client):
 def test_every_example_is_classified_in_demo_mode(client, key):
     example = {k: EXAMPLES[key][k] for k in ("name", "company", "message")}
     page = client.post("/tickets", data=example)
-    assert tickets()[0]["status"] == "classified"
+    assert tickets()[0]["status"] in {"draft_ready", "blocked", "spam"}
     assert "DEMO MODE" in page.text
     assert tickets()[0]["ai_source"] in page.text
 

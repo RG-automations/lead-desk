@@ -15,7 +15,12 @@ CREATE TABLE IF NOT EXISTS tickets (
     category TEXT,
     urgency TEXT,
     purchase_intent INTEGER,
-    ai_source TEXT
+    ai_source TEXT,
+    retrieved TEXT NOT NULL DEFAULT '[]',
+    draft TEXT,
+    draft_sources TEXT NOT NULL DEFAULT '[]',
+    draft_source TEXT,
+    violations TEXT NOT NULL DEFAULT '[]'
 );
 """
 

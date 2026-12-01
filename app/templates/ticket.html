@@ -12,5 +12,18 @@
   <tr><th>Purchase intent</th><td>{% if t.purchase_intent is none %}—{% else %}{{ "yes" if t.purchase_intent else "no" }}{% endif %}</td></tr>
   <tr><th>Source of this answer</th><td>{{ t.ai_source }}</td></tr>
 </table>
-{% if t.status == "needs_manual" %}<p class="error">No automatic classification. Please handle this ticket manually.</p>{% endif %}
+<h2>Knowledge base search</h2>
+<p>{% if t.status == "spam" %}Not searched (spam).{% elif retrieved %}{{ retrieved | join(", ") }}{% else %}No matching files.{% endif %}</p>
+<h2>Reply draft</h2>
+{% if t.status == "spam" %}<p>Classified as spam: no draft was written.</p>{% endif %}
+{% if t.status == "needs_manual" %}<p class="error">No automatic draft{% if t.draft_source %} ({{ t.draft_source }}){% endif %}. Please handle this ticket manually.</p>{% endif %}
+{% if t.status == "blocked" %}
+<div class="blocked" role="alert"><strong>BLOCKED by guardrails</strong> — this draft cannot be approved.
+<ul>{% for v in violations %}<li>{{ v }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if t.draft is not none %}
+<pre>{{ t.draft }}</pre>
+<p><strong>Sources:</strong> {{ draft_sources | join(", ") or "none" }}<br>
+<strong>Source of this answer:</strong> {{ t.draft_source }}</p>
+{% endif %}
 {% endblock %}

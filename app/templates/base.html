@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}lead-desk{% endblock %}</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 1rem; color: #1c1c1c; }
+  nav a { margin-right: 1rem; }
+  .banner { border: 2px solid #8a5a00; background: #fff4d6; padding: .5rem .75rem; margin: 1rem 0; }
+  label { display: block; font-weight: 600; margin-top: .75rem; }
+  input, textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .4rem; }
+  button { font: inherit; margin-top: 1rem; padding: .5rem 1rem; }
+  .error { color: #a40000; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ccc; text-align: left; padding: .35rem .5rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f3f3; padding: .75rem; }
+</style>
+</head>
+<body>
+<nav><a href="/">Contact form</a><a href="/panel">Review panel</a></nav>
+{% if demo_mode() %}
+<p class="banner"><strong>DEMO MODE</strong> (no API key): AI answers are replayed from a file, not generated live.</p>
+{% else %}
+<p class="banner"><strong>LIVE MODE</strong>: AI answers come from {{ model }}.</p>
+{% endif %}
+{% block body %}{% endblock %}
+</body>
+</html>

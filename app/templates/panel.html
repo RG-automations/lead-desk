@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Review panel</h1>
+{% if not tickets %}<p>No tickets yet.</p>{% else %}
+<table>
+  <tr><th>#</th><th>Company</th><th>Type</th><th>Urgency</th><th>Status</th></tr>
+  {% for t in tickets %}
+  <tr><td><a href="/panel/{{ t.id }}">{{ t.id }}</a></td><td>{{ t.company }}</td><td>{{ t.category or "—" }}</td><td>{{ t.urgency or "—" }}</td><td>{{ t.status }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

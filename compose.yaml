@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000" # loopback only: the panel has no login
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/srv/var
+
+volumes:
+  data:

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Ticket #{{ t.id }}</h1>
+<p>{{ t.name }}, {{ t.company }} · received {{ t.created_at }}</p>
+<h2>Message</h2>
+<pre>{{ t.message }}</pre>
+<h2>Classification</h2>
+<table>
+  <tr><th>Status</th><td>{{ t.status }}</td></tr>
+  <tr><th>Type</th><td>{{ t.category or "—" }}</td></tr>
+  <tr><th>Urgency</th><td>{{ t.urgency or "—" }}</td></tr>
+  <tr><th>Purchase intent</th><td>{% if t.purchase_intent is none %}—{% else %}{{ "yes" if t.purchase_intent else "no" }}{% endif %}</td></tr>
+  <tr><th>Source of this answer</th><td>{{ t.ai_source }}</td></tr>
+</table>
+{% if t.status == "needs_manual" %}<p class="error">No automatic classification. Please handle this ticket manually.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Contact us</h1>
+<p>Fill in an example:
+{% for key, e in examples.items() %}<a href="/?example={{ key }}">{{ e.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+</p>
+<form method="post" action="/tickets">
+  {% for field, label in [("name", "Name"), ("company", "Company")] %}
+  <label for="{{ field }}">{{ label }}</label>
+  <input id="{{ field }}" name="{{ field }}" value="{{ values.get(field, '') }}" required maxlength="{{ limits[field][1] }}">
+  {% if errors.get(field) %}<p class="error" role="alert">{{ errors[field] }}</p>{% endif %}
+  {% endfor %}
+  <label for="message">Message ({{ limits.message[0] }}–{{ limits.message[1] }} characters)</label>
+  <textarea id="message" name="message" rows="8" required minlength="{{ limits.message[0] }}" maxlength="{{ limits.message[1] }}">{{ values.get('message', '') }}</textarea>
+  {% if errors.get('message') %}<p class="error" role="alert">{{ errors.message }}</p>{% endif %}
+  <button type="submit">Send</button>
+</form>
+{% endblock %}
